@@ -1,4 +1,4 @@
-from boto3.dynamodb.conditions import Key
+from boto3.dynamodb.conditions import Key, Attr
 
 from functions.db import table
 from functions.responses import json_response
@@ -6,17 +6,33 @@ from functions.towns import normalize_town
 
 
 def handler(event, context):
-    # TODO: read ?town=... from event["queryStringParameters"] (it is None when there are no parameters)
-    #       and normalize it exactly the way sync_chargers did when writing.
-    # TODO: Query the table's GSI for that town. Not a Scan: it would read the whole table.
-    # TODO: return json_response(200, {...}) with the chargers and how many there are
-    town = normalize_town((event.get("queryStringParameters") or {}).get("town"))
+        # Preuzimanje i normalizacija naziva grada
+    params = event.get("queryStringParameters") or {}
+    town = normalize_town(params.get("town"))
+    verified_only = params.get("verified") == "true"
+
     if not town:
-        return json_response(400, {"error": "Add ?town=<town name> to the address, for example ?toen=Beograd"})
+        return json_response(400, {
+            "error": "Add ?town=<town name> to the address"
+        })
 
-    result = table.query(IndexName="TownIndex", KeyConditionExpression=Key("town").eq(town))
-    print(f"Town {town!r} Counts: {result['Count']} ScannedCount: {result["ScannedCount"]}")
-    return json_response(200, {"town": town, "count": result['Count'], "chargers": result["Items"]})
+    query_args = {
+        "IndexName": "TownIndex",
+        "KeyConditionExpression": Key("town").eq(town)
+    }
 
+    if verified_only:
+        query_args["FilterExpression"] = (
+            Attr("isRecentlyVerified").eq(True)
+        )
 
-#town i scan town koja je razlika?
+    result = table.query(**query_args)
+    # Pretraga punjača preko indeksa TownIndex
+    print(f"Town {town!r} Counts: {result['Count']} "
+          f"ScannedCount: {result['ScannedCount']}")
+
+    return json_response(200, {
+        "town": town,
+        "count": result["Count"],
+        "chargers": result["Items"]
+    })

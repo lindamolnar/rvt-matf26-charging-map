@@ -12,9 +12,20 @@
       <h1>EV punjači u Srbiji</h1>
       <form id="search">
         <input id="town" type="text" placeholder="Grad, npr. Beograd" value="Beograd" />
+        <!--prikaz polja za samo verifikovani uslov-->
+        <label>
+        <input type="checkbox" id="verified-only" />
+          Samo verifikovani
+        </label>
         <button>Pretraži</button>
       </form>
       <p id="status"></p>
+      <!-- Legenda za prikaz statusa verifikacije punjača -->
+      <div class="legend">
+      <span><i class="dot verified"></i> Verifikovan</span>
+      <span><i class="dot unverified"></i> Nije verifikovan</span>
+      <span><i class="dot unknown"></i> N/A</span>
+</div>
     </header>
 
     <main id="map"></main>

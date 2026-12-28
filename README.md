@@ -1,155 +1,193 @@
-# Projekat: EV punjači u Srbiji
 
-Ovaj repozitorijum sadrži polaznu strukturu za projekat iz predmeta. Projekat se radi samostalno, na osnovu
-zadatka opisanog u dokumentu [projekat.pdf](projekat.pdf), sa kojim je potrebno upoznati se pre početka
-rada.
+# EV punjači u Srbiji
 
-Zadatak je izrada web aplikacije koja na interaktivnoj mapi prikazuje punjače za električna vozila u Srbiji.
-Podaci se preuzimaju sa javnog servisa [Open Charge Map](https://openchargemap.org) (OCM). Aplikacija se
-sastoji iz tri dela:
+Web aplikacija za prikaz i pretragu stanica za punjenje električnih vozila u Srbiji.
 
-1. Lambda funkcija koja se pokreće automatski, u redovnim vremenskim razmacima, preuzima podatke sa OCM-a i
-   upisuje ih u DynamoDB tabelu;
-2. Lambda funkcija, dostupna preko API Gateway-a, koja iz tabele vraća punjače u zadatom gradu;
-3. web stranica, postavljena u S3 bucket, koja punjače prikazuje na mapi.
+Projekat je realizovan korišćenjem serverless arhitekture u lokalnom AWS okruženju, bez potrebe za pravim AWS nalogom.
 
-Aplikacija se pokreće lokalno, na emulatoru **[MiniStack](https://github.com/ministackorg/ministack)**, u
-istom okruženju koje je korišćeno na vežbama. Pravi AWS nalog nije potreban.
+## Funkcionalnosti
+
+- Automatsko preuzimanje podataka sa Open Charge Map servisa na svakih 5 minuta.
+- Čuvanje podataka u DynamoDB bazi.
+- Pretraga punjača po nazivu grada.
+- Podrška za latinicu, ćirilicu, velika i mala slova i višak razmaka.
+- Prikaz punjača na interaktivnoj mapi.
+- Prikaz detalja o punjaču klikom na lokator.
+- Prikaz broja pronađenih punjača.
+
+### Dodatne funkcionalnosti
+
+- Različite boje lokatora prema statusu verifikacije, uz legendu:
+  - Zelena – nedavno verifikovan punjač.
+  - Narandžasta – nije nedavno verifikovan.
+  - Siva – podatak nije dostupan.
+- Filtriranje verifikovanih punjača na serverskoj strani korišćenjem DynamoDB FilterExpression.
+
+## Arhitektura
 
 ![Arhitektura projekta](docs/architecture.png)
 
-## Sadržaj repozitorijuma
+Aplikacija koristi sledeće tehnologije:
 
-```
-├── bin/          pomoćne skripte: node, npm i sls se pokreću u Docker-u, pa Node ne morate da instalirate
-├── docs/         šema arhitekture i primer odgovora OCM API-ja (ocm-primer.json)
-├── functions/    kod Lambda funkcija (Python)
-├── scripts/      skripta za postavljanje stranice u S3 bucket (npm run upload)
-├── web/          web stranica (HTML, CSS, JavaScript)
-├── serverless.yml       opis svega što se deployuje: Lambde, tabela, bucket, dozvole
-├── docker-compose.yml   MiniStack (localhost:4566) i StackDeck (localhost:4577)
-├── package.json         Serverless Framework i npm skripte
-└── .env.example         šablon za .env sa vašim OCM API ključem
-```
+- Docker i Docker Compose
+- MiniStack
+- Serverless Framework v3
+- AWS Lambda (Python 3.11)
+- API Gateway
+- DynamoDB
+- EventBridge
+- S3
+- HTML, CSS i JavaScript
+- Leaflet i OpenStreetMap
+- Open Charge Map API
 
-Okruženje (`bin/`, `docker-compose.yml`, `package.json`) je spremno. U `serverless.yml`, `functions/`,
-`web/` i `scripts/` data je polazna osnova, a svako mesto koje treba dopuniti obeleženo je komentarom `TODO`.
+Lambda funkcija syncChargers preuzima podatke sa Open Charge Map servisa, obrađuje ih i upisuje u DynamoDB tabelu.
 
-## Šta vam treba
+EventBridge je konfigurisan da pokreće sinhronizaciju svakih 5 minuta.
 
-- **Docker** sa Compose v2 (`docker compose version` treba da radi)
-  - macOS / Windows: [Docker Desktop](https://www.docker.com/products/docker-desktop/)
-  - Linux: Docker Engine i paket `docker-compose-plugin`
-- **Chrome ili Firefox**. Adrese tipa `*.localhost` (stranica i API) Safari ne otvara.
-- **OCM API ključ** (besplatan, vidi dole)
+Lambda funkcija get_chargers dostupna je preko API Gateway-a. Za pretragu po gradu koristi sekundarni indeks TownIndex, dok se dodatno filtriranje vrši pomoću FilterExpression.
 
-Node.js, npm, Python, AWS CLI i AWS nalog **ne trebaju**: sve radi u kontejnerima.
+Frontend aplikacija nalazi se u S3 bucket-u.
 
-## Prvo pokretanje
+## Preduslovi
 
-1. **Pokrenite MiniStack i StackDeck:**
+- Git
+- Docker Desktop sa Docker Compose podrškom
+- Open Charge Map API ključ
+- Chrome ili Firefox
 
-   ```sh
-   docker compose up -d
-   ```
+Nije potrebno lokalno instalirati Node.js, Python ili AWS CLI.
 
-   StackDeck, web konzola koja liči na AWS Console, je na http://localhost:4577. Tu vidite tabele, Lambde,
-   bucket-e i logove.
+## Pokretanje projekta
 
-2. **Instalirajte npm pakete** (Serverless Framework i plugin za MiniStack). Na Windows-u pišite `bin\npm`
-   umesto `./bin/npm`.
+Sledeće komande namenjene su Git Bash terminalu na Windows-u.
 
-   ```sh
-   ./bin/npm install
-   ```
+### 1. Kloniranje repozitorijuma
 
-   Upozorenja `deprecated` i `vulnerabilities` su očekivana (Serverless v3 je star) i bezopasna. **Ne
-   pokrećite** `npm audit fix --force`.
-
-3. **Napravite OCM API ključ i upišite ga u `.env`:**
-
-   1. Registrujte se na https://openchargemap.org (gore desno *Sign In*).
-   2. *My Profile* → *My Apps* → *Register an application*, i kopirajte ključ.
-   3. Napravite `.env` iz šablona i upišite ključ umesto `your-key-here`:
-
-      ```sh
-      cp .env.example .env
-      ```
-
-   `.env` je u `.gitignore`: **ključ nikad ne ide u git**, niti u kod.
-
-4. **Proverite ključ**, tako što ćete pozvati OCM API iz terminala (zamenite `VAS_KLJUC`):
-
-   ```sh
-   curl "https://api.openchargemap.io/v3/poi?key=VAS_KLJUC&countrycode=RS&maxresults=2&compact=true&verbose=false"
-   ```
-
-   Treba da dobijete JSON sa 2 punjača, kao u `docs/ocm-primer.json`.
-
-5. **Deploy:**
-
-   ```sh
-   ./bin/npm run deploy
-   ```
-
-   Dok je `serverless.yml` skoro prazan, ovo napravi samo prazan stack. Kako budete dodavali tabelu, Lambde
-   i bucket, isti deploy ih pravi.
-
-6. **Stranica:** dok `npm run upload` ne bude napravljen, otvorite `web/index.html` direktno iz foldera
-   (dupli klik). Mapa i pretraga se vide, ali pretraga samo ispiše `TODO`.
-
-## Komande
-
-| Komanda | Šta radi |
-|---|---|
-| `docker compose up -d` / `docker compose down` | Pokreće / zaustavlja MiniStack i StackDeck |
-| `./bin/npm run deploy` | Deployuje sve iz `serverless.yml` |
-| `./bin/npm run invoke -- <funkcija>` | Ručno pokreće Lambdu, npr. `./bin/npm run invoke -- syncChargers` |
-| `./bin/npm run logs -- <funkcija>` | Šta je Lambda ispisala (`print`) u poslednjih 10 minuta |
-| `./bin/npm run url` | Adrese API-ja, u obliku koji radi sa MiniStack-om |
-| `./bin/npm run upload` | Postavlja `web/` u S3 bucket (`scripts/upload-web.js`) |
-| `./bin/npm run info` | Šta je deployovano |
-| `docker compose down` pa `up -d` | Sve iz početka. (`npm run remove` sa MiniStack-om javlja `UnknownError`, pa ga ne koristite) |
-
-Adrese u terminalu pišite pod navodnicima: u zsh-u (macOS) `?` bez navodnika pravi grešku.
-
-```sh
-curl "http://<id>.execute-api.localhost:4566/chargers?town=Beograd"
+```bash
+git clone https://github.com/lindamolnar/rvt-matf26-charging-map.git
+cd rvt-matf26-charging-map
 ```
 
-## `node`, `npm`, `npx` i `sls` bez instaliranja Node-a
+### 2. Pokretanje lokalnog AWS okruženja
 
-Skripte u `bin/` pokreću komandu u `node` kontejneru. Možete ih aktivirati jednom po terminalu, **iz foldera
-projekta**, pa onda kucati samo `npm ...`:
+Pokrenuti Docker Desktop, a zatim izvršiti:
 
-| Shell | Aktiviranje | Poništavanje |
-|---|---|---|
-| macOS / Linux (bash, zsh) | `source bin/activate` | `deactivate_node` |
-| Windows PowerShell | `.\bin\activate.ps1` | zatvorite prozor |
-| Windows cmd.exe | `bin\activate.cmd` | zatvorite prozor |
+```bash
+docker compose up -d
+docker compose ps
+```
 
-## Važno o MiniStack-u
+MiniStack je dostupan na http://localhost:4566, a StackDeck konzola na http://localhost:4577.
 
-- **Sve je u memoriji.** Posle `docker compose down` nema više tabele, Lambdi ni bucket-a. Posle
-  `docker compose up -d` ponovo pokrenite `deploy` (i sve ostalo što je potrebno da aplikacija proradi).
-- **API dobija novi ID** posle svakog restarta MiniStack-a (`http://<id>.execute-api.localhost:4566`). Novu
-  adresu vidite sa `npm run url`.
-- Na macOS-u Docker „spava" zajedno sa računarom, pa i zakazane Lambde tada ne rade.
+Ukoliko neki drugi projekat koristi ove portove, potrebno ga je prethodno zaustaviti.
 
-## Rešavanje problema
+### 3. Instaliranje zavisnosti
 
-| Problem | Rešenje |
-|---|---|
-| `Cannot connect to the Docker daemon` | Pokrenite Docker Desktop (Linux: `sudo systemctl start docker`) |
-| `port is already allocated` (4566 ili 4577) | Nešto drugo koristi port (npr. MiniStack sa vežbi iz drugog foldera). Zaustavite ga |
-| ``Inaccessible host: `ministack'`` | MiniStack ne radi: `docker compose up -d` |
-| `Variables resolution errored ... env:OCM_API_KEY` | Nema `.env` fajla ili u njemu nema `OCM_API_KEY` |
-| `HTTP Error 403: Forbidden` od OCM-a iz Lambde, a `curl` radi | OCM odbija Python-ov podrazumevani `User-Agent`. Pošaljite svoj, npr. `urllib.request.Request(url, headers={"User-Agent": "ev-chargers-matf/1.0"})` |
-| `TypeError: Float types are not supported` | `boto3` traži `Decimal` umesto `float` za brojeve |
-| `Task timed out after 6.00 seconds` | Podrazumevani timeout Lambde je 6 s. Povećajte ga (`timeout:` kod funkcije) |
-| Pretraga za grad vraća 0, a punjači postoje | Ključ je tačan string: `"Beograd"` nije `"beograd"`, a ni `"Novi Sad "` (sa razmakom) nije `"Novi Sad"`. Normalizujte isto pri upisu i pri pretrazi |
-| `Error: Failed to fetch`, a konzola kaže *blocked by CORS policy* | CORS nije podešen ili nije deployovan, ili adresa stranice nije baš ona iz `allowedOrigins` |
-| `{"message":"Not Found"}` | Pogrešan API ID (MiniStack je restartovan) ili putanja. `npm run url` |
-| `This site can't be reached` za `*.localhost` | Koristite Chrome ili Firefox |
-| Browser preuzima `index.html` umesto da ga prikaže | Fajl je postavljen bez `ContentType: "text/html"` |
-| Serverless ispisuje *deprecation* upozorenja | Očekivano za Serverless v3, bezopasno |
+```bash
+./bin/npm install
+```
+
+Komande iz direktorijuma bin izvršavaju se unutar Node.js Docker kontejnera.
+
+### 4. Podešavanje API ključa
+
+Registrovati aplikaciju na sajtu https://openchargemap.org i preuzeti API ključ.
+
+Ako .env fajl ne postoji, kreirati ga iz šablona:
+
+```bash
+cp .env.example .env
+```
+
+U fajl .env upisati svoj ključ:
+
+```dotenv
+OCM_API_KEY=your-key-here
+```
+
+Fajl .env ne sme biti postavljen na GitHub.
+
+### 5. Deploy aplikacije
+
+```bash
+./bin/npm run deploy
+```
+
+### 6. Prvo preuzimanje podataka
+
+```bash
+./bin/npm run invoke -- syncChargers
+```
+
+Funkcija vraća broj punjača upisanih u DynamoDB.
+
+### 7. Postavljanje frontend aplikacije
+
+```bash
+./bin/npm run upload
+```
+
+### 8. Otvaranje aplikacije
+
+Dobaviti adresu API-ja:
+
+```bash
+./bin/npm run url
+```
+
+Primer rezultata:
+
+```text
+GET http://API_ID.execute-api.localhost:4566/chargers
+```
+
+U browseru otvoriti sledeću adresu, uz zamenu API_ID stvarnim identifikatorom:
+
+```text
+http://ev-chargers-web-local.s3-website.localhost:4566/index.html?api=http://API_ID.execute-api.localhost:4566
+```
+
+## API
+
+Prikaz svih punjača u izabranom gradu:
+
+```http
+GET /chargers?town=Beograd
+```
+
+Prikaz samo verifikovanih punjača:
+
+```http
+GET /chargers?town=Beograd&verified=true
+```
+
+## Izmene projekta
+
+Nakon izmene backend koda ili serverless.yml konfiguracije:
+
+```bash
+./bin/npm run deploy
+```
+
+Nakon izmene frontend fajlova:
+
+```bash
+./bin/npm run upload
+```
+
+Ako se API identifikator promeni, ponovo izvršiti komandu npm run url i ažurirati adresu stranice.
+
+## Zaustavljanje aplikacije
+
+```bash
+docker compose down
+```
+
+MiniStack čuva stanje u memoriji. Nakon zaustavljanja i uklanjanja kontejnera potrebno je ponoviti deploy, sinhronizaciju podataka i postavljanje frontend aplikacije.
+
+## Izvori podataka
+
+- [Open Charge Map](https://openchargemap.org/)
+- [OpenStreetMap](https://www.openstreetmap.org/)
+- [Leaflet](https://leafletjs.com/)

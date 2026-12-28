@@ -15,15 +15,8 @@ TOWN_ALIASES = {"belgrade": "beograd", "belgrad": "beograd"}
 # Serbian postal codes 11000-11999 belong to the City of Belgrade.
 BELGRADE_POSTCODE_PREFIX = "11"
 
-
 def normalize_town(text):
     """'  Београд ', 'Belgrade', 'BEOGRAD' -> 'beograd'. Used both when writing and when searching."""
-    # TODO: one step at a time, checking each on the towns you see in the table:
-    #   1. no spaces at the ends, lower case                                  (done)
-    #   2. Cyrillic to Latin (CYRILLIC_TO_LATIN)
-    #   3. no diacritics: unicodedata.normalize("NFKD", text) splits "č" into "c" + a mark you can drop
-    #   4. without NOISE_WORDS, single spaces
-    #   5. TOWN_ALIASES
     text = (text or "").strip().lower()
     text = "".join(CYRILLIC_TO_LATIN.get(char, char) for char in text)
     text = "".join(char for char in unicodedata.normalize("NFKD", text) if not unicodedata.combining(char)) #mozda bez zagrade
@@ -38,9 +31,6 @@ def normalize_town(text):
 
 def town_from_address(address):
     """The town we store for a charger: OCM's town text, normalized."""
-    # TODO: many chargers have no town at all. When the text is missing, a postal code
-    #       that starts with BELGRADE_POSTCODE_PREFIX still tells us it is Belgrade.
-
     #zasto je bitno da gledamo prvo naziv pa postanski broj?
     #precrtacemo grad? npr mladenovac i beograd?
     town = normalize_town(address.get("Town"))

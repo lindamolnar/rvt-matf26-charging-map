@@ -11,46 +11,111 @@ L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
 }).addTo(map);
 const markers = L.layerGroup().addTo(map);
 
-// TODO: the popup for one charger: naziv, adresa, grad i poštanski broj, broj priključaka, verifikovan, ID.
-//       Write "N/A" when a value is missing. Use textContent, not innerHTML: the text comes from OCM.
-// const popupFor = (charger) => { ... };
-
-nst orNA = (value) => (calue === undefined || value === null || value === "" ? N/A : value)
+const orNA = (value) =>
+  value === undefined || value === null || value === ""
+    ? "N/A"
+    : value;
 
 const popupFor = (charger) => {
-  ["Naziv", orNA(charger.title)],
-  ["Adresa", orNA(charger.addressLine1)]
-  //....
-}
+  const verified =
+    charger.isRecentlyVerified === true ? "Da" :
+    charger.isRecentlyVerified === false ? "Ne" : "N/A";
+//verified umesto true/false prikazuje da/ne
 
-for (const [label, value] of rows) {
-  const row = document.createElements("div");
-  textContent = `${label}: ${value}`;
-  popup.append(row);
-}
+  const rows = [
+    ["Naziv", orNA(charger.title)],
+    ["Adresa", orNA(charger.addressLine1)],
+    ["Grad", orNA(charger.townRaw || charger.town)],
+    ["Poštanski broj", orNA(charger.postcode)],
+    ["Broj priključaka", orNA(charger.numberOfPoints)],
+    ["Verifikovan", verified],
+    ["ID", orNA(charger.chargerId)]
+  ];
 
-// TODO: one marker per charger, L.marker([latitude, longitude]).bindPopup(...).addTo(markers),
-//       zoom the map to them (map.fitBounds) and write "Prikazano N punjača" into status.
-// const showChargers = (data) => { ... };
+  const popup = document.createElement("div");
+
+  for (const [label, value] of rows) {
+    const row = document.createElement("div");
+    row.textContent = `${label}: ${value}`;
+    popup.append(row);
+  }
+
+  return popup;
+};
+//boji markere
+const markerColor = (charger) => {
+  if (charger.isRecentlyVerified === true) {
+    return "#16a34a";
+  }
+
+  if (charger.isRecentlyVerified === false) {
+    return "#ea580c";
+  }
+
+  return "#64748b";
+};
+// Displays charger markers and adjusts the map
+// to fit the search results.
 
 const showChargers = (data) => {
   markers.clearLayers();
+
   for (const charger of data.chargers) {
-    L.marker([charger.latitude, charger.logitude]).bindPopup(popupFor(charger)).addTo(markers)
+    L.marker([charger.latitude, charger.longitude], {
+      icon: L.divIcon({
+      className: "charger-marker",
+      html: `<span class="charger-pin"
+      style="background-color: ${markerColor(charger)}">
+      </span>`,
+      iconSize: [30, 34],
+      iconAnchor: [15, 32],
+      popupAnchor: [0, -28]
+  })
+})
+  .bindPopup(popupFor(charger))
+  .addTo(markers);
   }
-  if(data.count > 0) {
-    map.fitBounds(data.chargers.map((charger) => [charger.latitude charger.logitude]), { padding: [40, 40]})
+
+  if (data.chargers.length > 0) {
+    map.fitBounds(
+      data.chargers.map((charger) => [
+        charger.latitude,
+        charger.longitude
+      ]),
+      { padding: [40, 40], maxZoom: 15 }
+    );
+  } else {
+    map.setView(SERBIA_CENTER, 7);
   }
-  status.textContent = `Prikazano ${data.count} punjaca`;
-}
+
+  status.textContent =
+    `Prikazano ${data.chargers.length} punjača`;
+};
 
 
 const loadChargers = async (town) => {
-  // TODO: GET `${API_URL}/chargers?town=...` with fetch, then showChargers(...) with the answer
+  if (!API_URL) {
+    throw new Error("Nedostaje adresa API-ja");
+  }
 
-  status.textContent = `TODO: pretraga za "${town}" još nije napravljena`;
-  const response = await fetch(`${API_URL}`)
-  //...
+  if (!town.trim()) {
+    status.textContent = "Unesite naziv grada.";
+    return;
+  }
+  status.textContent = "Učitavanje punjača...";
+
+  const verifiedOnly =
+  document.querySelector("#verified-only").checked;
+
+  const response = await fetch(
+    `${API_URL}/chargers?town=${encodeURIComponent(town)}&verified=${verifiedOnly}`
+  );
+
+  if (!response.ok) {
+    throw new Error(`HTTP greška: ${response.status}`);
+  }
+  const data = await response.json();
+  showChargers(data);
 };
 
 document.querySelector("#search").addEventListener("submit", (event) => {
