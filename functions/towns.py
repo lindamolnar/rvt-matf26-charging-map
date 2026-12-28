@@ -24,11 +24,28 @@ def normalize_town(text):
     #   3. no diacritics: unicodedata.normalize("NFKD", text) splits "č" into "c" + a mark you can drop
     #   4. without NOISE_WORDS, single spaces
     #   5. TOWN_ALIASES
-    return (text or "").strip().lower()
+    text = (text or "").strip().lower()
+    text = "".join(CYRILLIC_TO_LATIN.get(char, char) for char in text)
+    text = "".join(char for char in unicodedata.normalize("NFKD", text) if not unicodedata.combining(char)) #mozda bez zagrade
+    for word in NOISE_WORDS:
+        text = text.replace(word, "")
+    text = " ".join(text.split())
+    return TOWN_ALIASES.get(text, text) #ako imamo aliase iskoristimo ga, ako ne samo ostane tekst
+#unicodedata.normalize("NFKD", text) slovo čćš da li bilo ccs
+#text = " ".join(text.split()) da sklonimo razmake
+#sad neka fja u terminalu koja sync-uje punjace?? nmp??
 
 
 def town_from_address(address):
     """The town we store for a charger: OCM's town text, normalized."""
     # TODO: many chargers have no town at all. When the text is missing, a postal code
     #       that starts with BELGRADE_POSTCODE_PREFIX still tells us it is Belgrade.
-    return normalize_town(address.get("Town"))
+
+    #zasto je bitno da gledamo prvo naziv pa postanski broj?
+    #precrtacemo grad? npr mladenovac i beograd?
+    town = normalize_town(address.get("Town"))
+    if not town and str(address.get("Postcode") or "").startswith(BELGRADE_POSTCODE_PREFIX): #ako pocinje sa tim prefiksom koji smo zadali
+        return "beograd"
+    return town
+
+#ponovo fja u terminalu, ista ona od malopre....? imacemo sad vise punjaca nego na pocetku za beograd
