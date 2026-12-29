@@ -58,6 +58,14 @@ Frontend aplikacija nalazi se u S3 bucket-u.
 
 Nije potrebno lokalno instalirati Node.js, Python ili AWS CLI.
 
+## Pokretanje jednom komandom (Windows)
+
+Upaliti Docker Desktop, upisati svoj ključ u `.env` (po uzoru na `.env.example`), pa u PowerShell-u pokrenuti:
+
+```powershell
+.\pokreni.cmd
+```
+
 ## Pokretanje projekta
 
 Sledeće komande namenjene su Git Bash terminalu na Windows-u.
