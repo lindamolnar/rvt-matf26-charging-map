@@ -62,14 +62,6 @@ functions:
           path: /chargers
           method: get
 
-#treba nam neki event koji ce da poziva nasu lambdu nakon nekog vremena, sve vreme
-#krom-zoml?????
-#event brigde -> ako kazemo da na svaih pet minuta za sinkuje, ne placamo 24h vec samo koliko traje sinkovanje?
-#sad ponovo deploy pa se pravi event bridge....
-
-#ako izbrisemo punjac nakon sync ce se pojaviti ponovo u nasoj bazi
-#ako dodamo punjac kod nas nece ga obrisati nakon sync
-
 
 resources:
   Resources:
@@ -94,7 +86,6 @@ resources:
               ProjectionType: ALL
         BillingMode: PAY_PER_REQUEST
 
-    #kopirati sa 7.vezbi
     WebBucket:
       Type: AWS::S3::Bucket
       Properties:
