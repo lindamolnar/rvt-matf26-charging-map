@@ -1,6 +1,7 @@
 // Uploads frontend files to the S3 website bucket
 // with the appropriate Content-Type.
 // Run with: ./bin/npm run upload
+// Prebacuje frontend fajlove iz foldera web u S3 bucket radi prikazivanja aplikacije u browseru.
 
 import { readdir, readFile } from "node:fs/promises";
 import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
