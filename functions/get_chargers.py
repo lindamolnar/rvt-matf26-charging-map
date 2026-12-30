@@ -1,3 +1,4 @@
+# Preuzima podatke o punjačima iz DynamoDB baze, primenjuje zadate filtere i vraća rezultate putem API-ja.
 from boto3.dynamodb.conditions import Key, Attr
 
 from functions.db import table
