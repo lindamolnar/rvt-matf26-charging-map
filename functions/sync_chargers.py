@@ -27,7 +27,7 @@ def fetch_chargers():
     with urllib.request.urlopen(request, timeout=20) as response:
         return json.load(response)
     
-
+# Obrađuje podatke o punjaču preuzete sa OCM API-ja i priprema ih za upis u DynamoDB bazu.
 def to_item(charger):
     address = charger.get("AddressInfo") or {}
 
