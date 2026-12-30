@@ -61,7 +61,7 @@ def to_item(charger):
         for key, value in item.items()
         if value not in [None, ""]
     }
-
+# Glavna Lambda funkcija koja preuzima podatke sa OCM API-ja, obrađuje ih i grupno upisuje u DynamoDB bazu.
 def handler(event, context):
     chargers = fetch_chargers()
     items = []
