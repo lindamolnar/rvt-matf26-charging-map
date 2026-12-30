@@ -92,7 +92,8 @@ const showChargers = (data) => {
     `Prikazano ${data.chargers.length} punjača`;
 };
 
-
+// Šalje zahtev API Gateway-u za preuzimanje punjača prema zadatim kriterijumima pretrage.
+// Obrađuje dobijeni JSON odgovor i prosleđuje podatke funkciji showChargers za prikaz na mapi.
 const loadChargers = async (town) => {
   if (!API_URL) {
     throw new Error("Nedostaje adresa API-ja");
