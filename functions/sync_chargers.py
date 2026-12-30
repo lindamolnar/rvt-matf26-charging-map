@@ -5,7 +5,6 @@ import os
 import urllib.parse
 import urllib.request
 from decimal import Decimal, InvalidOperation
-#dodato invalid
 
 from functions.db import table
 from functions.towns import town_from_address
@@ -27,8 +26,7 @@ def fetch_chargers():
     )
     with urllib.request.urlopen(request, timeout=20) as response:
         return json.load(response)
-#dodat timeout=20, da ne bi predugo cekali na odgovor
-#slobodno obrisi ako mislis da je nepotrebno.
+    
 
 def to_item(charger):
     address = charger.get("AddressInfo") or {}
